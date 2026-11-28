@@ -51,6 +51,12 @@ main{max-width:1040px;margin:0 auto;padding:16px}
 .seg.n{background:#e3aaa0}
 .seg.x{background:repeating-linear-gradient(45deg,#e6c9c9,#e6c9c9 4px,#f4e4e4 4px,#f4e4e4 8px)}
 .nowline{position:absolute;top:-3px;bottom:-3px;width:2px;background:#c0392b}
+.sl{margin:6px 0 0;padding:0;list-style:none;font-size:12px;color:#444}
+.sl li{display:flex;gap:8px;padding:2px 0;border-top:1px dashed #e1e4ea}
+.sl li:first-child{border-top:0}
+.sl time{color:#6b7280;white-space:nowrap;min-width:84px}
+.sl .n{color:#8a2b2b}
+.sl-empty{margin:6px 0 0;font-size:12px;color:#777}
 .ticks{position:relative;height:14px;font-size:10px;color:#777}
 .ticks span{position:absolute;transform:translateX(-50%)}
 .card .row{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px}
@@ -279,6 +285,11 @@ function bar(room,date){
   for(let t=9;t<=19;t+=2)h+=`<span style="left:${pct(t*60)}%">${t}</span>`;
   return h+"</div>";
 }
+function schedList(room,date){
+  const items=segmentsOf(room,date).filter(g=>g.t!=="r").sort((a,b)=>a.s-b.s);
+  if(!items.length)return `<div class="sl-empty">${RESTRICTED.includes(room)?"학과 전용 강의실":"이 날은 수업이 없습니다"}</div>`;
+  return `<ul class="sl">`+items.map(g=>`<li><time>${fmt(g.s)}~${fmt(g.e)}</time><span class="${g.t==="n"?"n":""}">${g.t==="n"?"특강/변경 · ":""}${esc(g.label)}</span></li>`).join("")+`</ul>`;
+}
 function viewSearch(){
   const date=U.date,fs=U.fs===""?null:+U.fs,fe=U.fe===""?null:+U.fe;
   const tOpts=[];for(let m=DAY_START;m<=DAY_END;m+=30)tOpts.push(m);
@@ -317,7 +328,7 @@ function viewSearch(){
     const st=statusNow(r,date),lock=RESTRICTED.includes(r);
     const ns=notices.filter(n=>n.room===r);
     h+=`<div class="card"><h3>${esc(roomName(r))}<span class="badge ${st.cls}">${st.txt}</span></h3>
-      <div class="meta">혜인관 ${esc(floorOf(r))}${lock?" · 특정 학과 전용 강의실":""}</div>${bar(r,date)}
+      <div class="meta">혜인관 ${esc(floorOf(r))}${lock?" · 특정 학과 전용 강의실":""}</div>${bar(r,date)}${schedList(r,date)}
       <div class="row"><span class="tags">${ns.length?"특강/시간표 변경 있음":""}</span>
       ${lock?`<button class="btn" disabled>예약 불가</button>`:`<button class="btn" data-act="book" data-room="${esc(r)}">예약하기</button>`}</div></div>`;
   });
@@ -427,7 +438,7 @@ function bookHtml(m){
   const ends=[];if(m.s!=null)for(let e=m.s+30;e<=mx;e+=30)ends.push(e);
   return `<div class="mask"><div class="modal" role="dialog" aria-modal="true"><h2>${esc(roomName(m.room))} 예약</h2>
    <div class="field"><label for="b-date">날짜</label><select id="b-date">${dateOptions().map(d=>`<option value="${d}" ${d===m.date?"selected":""}>${dayLabel(d)}</option>`).join("")}</select></div>
-   <div class="tl-wrap">${bar(m.room,m.date)}</div>
+   <div class="tl-wrap">${bar(m.room,m.date)}${schedList(m.room,m.date)}</div>
    ${starts.length?`<div style="display:flex;gap:10px;margin-top:6px"><div class="field" style="flex:1"><label for="b-s">시작</label><select id="b-s">${starts.map(s=>`<option value="${s}" ${s===m.s?"selected":""}>${fmt(s)}</option>`).join("")}</select></div>
    <div class="field" style="flex:1"><label for="b-e">종료</label><select id="b-e">${ends.map(e=>`<option value="${e}" ${e===m.e?"selected":""}>${fmt(e)}</option>`).join("")}</select></div></div>
    <div class="field"><label for="b-p">사용 목적</label><input id="b-p" maxlength="30" placeholder="예: 팀플 회의, 스터디, 시험 준비" value="${esc(m.purpose||"")}"></div>
